@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>세련된 LED 전광판</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts for Diverse Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Dongle:wght@400;700&family=Gowun+Batang:wght@400;700&family=Nanum+Gothic:wght@400;700;800&family=Orbitron:wght@500;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Custom Fonts Tailwind Classes Mapping */
+    .font-gothic { font-family: 'Nanum Gothic', sans-serif; font-weight: 800; }
+    .font-batang { font-family: 'Gowun Batang', serif; font-weight: 700; }
+    .font-cute { font-family: 'Dongle', sans-serif; font-size: 1.45rem; line-height: 1; }
+    .font-neon { font-family: 'Orbitron', sans-serif; font-weight: 800; letter-spacing: 2px; }
+    .font-impact { font-family: 'Black Han Sans', sans-serif; }
+
+    /* Custom Scrollbar for modern feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.3);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.5);
+    }
+
+    /* Keyframes for Blink Effect */
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .effect-blink {
+      animation: blink 0.8s infinite;
+    }
+
+    /* Base setup for smooth transition */
+    body {
+      transition: background-color 0.3s ease, color 0.3s ease;
+      overflow-x: hidden;
+    }
+
+    /* Fullscreen landscape lock fallback warning for desktop testing */
+    @media screen and (min-width: 1024px) {
+      .desktop-indicator {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 font-sans antialiased h-screen flex flex-col overflow-hidden dark:bg-gray-900 dark:text-gray-100">
+
+  <!-- Main Container -->
+  <div id="app" class="flex flex-col h-full w-full relative">
+
+    <!-- 1. Real-time Preview Area (Top 40%) -->
+    <div class="h-[40%] min-h-[180px] bg-gray-100 dark:bg-gray-950 relative flex flex-col border-b border-gray-200 dark:border-gray-800 transition-colors duration-300">
+      <!-- Preview Header Toolbar -->
+      <div class="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/20 to-transparent pointer-events-none">
+        <span class="text-xs font-semibold text-white/80 bg-black/40 px-2.5 py-1 rounded-full backdrop-blur-sm pointer-events-auto flex items-center gap-1">
+          <i data-lucide="tv-2" class="w-3.5 h-3.5 text-emerald-400"></i> 실시간 미리보기
+        </span>
+        <div class="flex items-center gap-2 pointer-events-auto">
+          <!-- Dark Mode Toggle Button -->
+          <button id="themeToggleBtn" class="p-2 rounded-full bg-white/90 dark:bg-gray-800/90 text-gray-700 dark:text-yellow-400 shadow-md hover:scale-105 active:scale-95 transition-all">
+            <i data-lucide="sun" id="sunIcon" class="w-4 h-4 hidden"></i>
+            <i data-lucide="moon" id="moonIcon" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Interactive Signboard Screen -->
+      <div id="previewCanvas" class="flex-1 w-full flex items-center justify-center overflow-hidden transition-colors duration-500 relative" style="background-color: #000000;">
+        <div id="previewMarqueeWrapper" class="w-full whitespace-nowrap overflow-hidden py-4">
+          <div id="previewText" class="inline-block px-10 text-4xl text-center text-emerald-400 font-gothic transition-all">
+            응원 문구를 입력하세요!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Controller Panel Area (Bottom 60%) -->
+    <div class="h-[60%] flex flex-col bg-white dark:bg-gray-900 transition-colors duration-300">
+      
+      <!-- Option Tabs / Settings Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800/80">
+        <div>
+          <h1 class="text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            LED Signboard Controller
+          </h1>
+          <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">원하는 전광판 스타일을 세밀하게 커스텀하세요</p>
+        </div>
+        <div class="text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> 모바일 최적화
+        </div>
+      </div>
+
+      <!-- Settings Form Scrollable Content -->
+      <div class="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+        
+        <!-- 2.1 Text Input Section -->
+        <div class="space-y-2">
+          <label class="block text-xs font-bold tracking-wider text-gray-400 dark:text-gray-500 uppercase">전광판 문구 입력</label>
+          <div class="relative flex items-center">
+            <input type="text" id="inputText" value="빛나는 오늘, 너를 응원해! ✨" placeholder="여기에 응원 문구를 입력하세요..." 
+              class="w-full pl-4 pr-12 py-3.5 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950/80 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent font-medium text-sm transition-all text-gray-800 dark:text-white"
+            />
+            <button id="clearTextBtn" class="absolute right-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+              <i data-lucide="circle-x" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2.2 Font Style Chips Section -->
+        <div class="space-y-2.5">
+          <label class="block text-xs font-bold tracking-wider text-gray-400 dark:text-gray-500 uppercase">서체 선택</label>
+          <div class="flex flex-wrap gap-2" id="fontChipsContainer">
+            <!-- Gothic -->
+            <button data-font="font-gothic" class="font-chip px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 transition-all flex items-center gap-1.5 shadow-sm">
+              <span class="font-gothic">가나다</span> 파워고딕
+            </button>
+            <!-- Impact Bold -->
+            <button data-font="font-impact" class="font-chip px-4 py-2.5 rounded-xl text-xs font-semibold bg-gray-50 dark:bg-gray-800/60 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800/80 transition-all flex items-center gap-1.5">
+              <span class="font-impact">가나다</span> 임팩트체
+            </button>
+            <!-- Myeongjo / Serif -->
+            <button data-font="font-batang" class="font-chip px-4 py-2.5 rounded-xl text-xs font-semibold bg-gray-50 dark:bg-gray-800/60 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800/80 transition-all flex items-center gap-1.5">
+              <span class="font-batang">가나다</span> 고운바탕
+            </button>
+            <!-- Cute Hand-written feel -->
+            <button data-font="font-cute" class="font-chip px-4 py-2.5 rounded-xl text-xs font-semibold bg-gray-50 dark:bg-gray-800/60 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800/80 transition-all flex items-center gap-1.5">
+              <span class="font-cute" style="font-size: 1.1rem">가나다</span> 아기자기체
+            </button>
+            <!-- Neon Modern -->
+            <button data-font="font-neon" class="font-chip px-4 py-2.5 rounded-xl text-xs font-semibold bg-gray-50 dark:bg-gray-800/60 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800/80 transition-all flex items-center gap-1.5">
+              <span class="font-neon">ABC</span> 사이버네온
+            </button>
+          </div>
+        </div>
+
+        <!-- 2.3 Color Picker & Palettes (Text & Background) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Text Color Picker -->
+          <div class="space-y-2.5">
+            <div class="flex justify-between items-center">
+              <label class="text-xs font-bold tracking-wider text-gray-400 dark:text-gray-500 uppercase">글자 색상</label>
+              <span id="textColorHex" class="text-[10px] font-mono bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-gray-500">#34d399</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <!-- Color input wrapper -->
+              <div class="relative w-10 h-10 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shrink-0 mt-0.5">
+                <input type="color" id="textColorPicker" value="#34d399" class="absolute inset-0 w-full h-full p-0 border-0 cursor-pointer scale-125 bg-transparent" />
+              </div>
+              <!-- Text Color Presets (10 colors in total now) -->
+              <div class="flex flex-wrap gap-1.5 max-w-[280px]" id="textColorPresets">
+                <button data-color="#34d399" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #34d399;"></button>
+                <button data-color="#ff6b81" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #ff6b81;"></button>
+                <button data-color="#4ea8de" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #4ea8de;"></button>
+                <button data-color="#ffd166" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #ffd166;"></button>
+                <button data-color="#ffffff" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #ffffff;"></button>
+                <button data-color="#bf5af2" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #bf5af2;"></button>
+                <!-- NEW: 4 Highly popular neon/support colors -->
+                <button data-color="#ff9f1c" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #ff9f1c;" title="일렉트릭 오렌지"></button>
+                <button data-color="#ff007f" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #ff007f;" title="핫 핑크"></button>
+                <button data-color="#00f5d4" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #00f5d4;" title="네온 아쿠아"></button>
+                <button data-color="#ccff00" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #ccff00;" title="라임 그린"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Background Color Picker -->
+          <div class="space-y-2.5">
+            <div class="flex justify-between items-center">
+              <label class="text-xs font-bold tracking-wider text-gray-400 dark:text-gray-500 uppercase">배경 색상</label>
+              <span id="bgColorHex" class="text-[10px] font-mono bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-gray-500">#000000</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <div class="relative w-10 h-10 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shrink-0 mt-0.5">
+                <input type="color" id="bgColorPicker" value="#000000" class="absolute inset-0 w-full h-full p-0 border-0 cursor-pointer scale-125 bg-transparent" />
+              </div>
+              <!-- Bg Color Presets -->
+              <div class="flex flex-wrap gap-1.5 max-w-[280px]" id="bgColorPresets">
+                <button data-color="#000000" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #000000;"></button>
+                <button data-color="#111827" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #111827;"></button>
+                <button data-color="#1f2937" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #1f2937;"></button>
+                <button data-color="#1e1b4b" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #1e1b4b;"></button>
+                <button data-color="#062f4f" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #062f4f;"></button>
+                <button data-color="#2d132c" class="w-7 h-7 rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-110 active:scale-95" style="background-color: #2d132c;"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2.4 Effects Block (Scrolling, Blink, Glow) -->
+        <div class="space-y-4 pt-2">
+          <label class="block text-xs font-bold tracking-wider text-gray-400 dark:text-gray-500 uppercase">글자 효과 및 애니메이션</label>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <!-- Left/Right Scroll Control -->
+            <div class="p-4 bg-gray-50 dark:bg-gray-950/40 border border-gray-100 dark:border-gray-800/60 rounded-2xl space-y-3.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
+                  <i data-lucide="move-horizontal" class="w-4 h-4 text-emerald-500"></i> 흐르기 설정
+                </span>
+                <!-- Direction Toggle -->
+                <div class="flex bg-gray-200 dark:bg-gray-800 p-0.5 rounded-lg text-xs">
+                  <button id="dirLeftBtn" class="px-2 py-0.5 rounded-md font-semibold bg-white dark:bg-gray-700 text-gray-800 dark:text-white shadow-sm transition-all">왼쪽</button>
+                  <button id="dirRightBtn" class="px-2 py-0.5 rounded-md font-semibold text-gray-500 dark:text-gray-400 transition-all">오른쪽</button>
+                </div>
+              </div>
+              
+              <!-- Speed Slider -->
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-[11px] text-gray-400 dark:text-gray-500">
+                  <span>정지</span>
+                  <span id="speedValueLabel">보통 (10)</span>
+                  <span>빠름</span>
+                </div>
+                <input type="range" id="speedSlider" min="0" max="30" value="10" 
+                  class="w-full h-1.5 bg-gray-200 dark:bg-gray-800 rounded-lg appearance-none cursor-pointer accent-emerald-500" />
+              </div>
+            </div>
+
+            <!-- Glow / Blink Toggle Panel -->
+            <div class="p-4 bg-gray-50 dark:bg-gray-950/40 border border-gray-100 dark:border-gray-800/60 rounded-2xl flex flex-col justify-center space-y-3">
+              <!-- Glow Effect Toggle -->
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="p-1.5 bg-yellow-100 dark:bg-yellow-950/50 text-yellow-600 dark:text-yellow-400 rounded-lg">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                  </span>
+                  <div>
+                    <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">네온 글로우 (Neon Glow)</p>
+                    <p class="text-[10px] text-gray-400">부드럽게 발광하는 네온 효과</p>
+                  </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="glowToggle" class="sr-only peer" checked>
+                  <div class="w-9 h-5 bg-gray-300 dark:bg-gray-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                </label>
+              </div>
+
+              <hr class="border-gray-200/60 dark:border-gray-800/50">
+
+              <!-- Blink Effect Toggle -->
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="p-1.5 bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400 rounded-lg">
+                    <i data-lucide="eye-off" class="w-4 h-4"></i>
+                  </span>
+                  <div>
+                    <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">깜빡임 효과 (Blink)</p>
+                    <p class="text-[10px] text-gray-400">시선을 사로잡는 플래시 효과</p>
+                  </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="blinkToggle" class="sr-only peer">
+                  <div class="w-9 h-5 bg-gray-300 dark:bg-gray-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                </label>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 2.5 Fullscreen Active Button Footer -->
+      <div class="p-4 border-t border-gray-100 dark:border-gray-800/80 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md flex items-center gap-3">
+        <button id="startFullScreenBtn" class="flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm tracking-wider shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/35 hover:-translate-y-0.5 active:translate-y-0 active:shadow-md transition-all flex items-center justify-center gap-2">
+          <i data-lucide="maximize" class="w-4 h-4"></i>
+          전체화면 시작 (가로모드 대응)
+        </button>
+      </div>
+
+    </div>
+
+    <!-- 3. Immersive Fullscreen Signboard Overlay -->
+    <div id="fullScreenOverlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center transition-all duration-300 bg-black overflow-hidden cursor-pointer">
+      
+      <!-- Landscape Mode Guide HUD (Disappears after 3s) -->
+      <div id="landscapeGuide" class="absolute inset-0 bg-black/90 backdrop-blur-md z-50 flex flex-col items-center justify-center text-center p-6 transition-opacity duration-700">
+        <div class="w-20 h-20 bg-emerald-500/10 border border-emerald-500/30 rounded-3xl flex items-center justify-center text-emerald-400 mb-4 animate-bounce">
+          <i data-lucide="screen-share" class="w-10 h-10"></i>
+        </div>
+        <h3 class="text-xl font-bold text-white mb-2">가로 방향 응원 최적화</h3>
+        <p class="text-sm text-gray-400 max-w-sm leading-relaxed mb-6">
+          기기를 가로 방향으로 눕혀 사용하세요!<br>화면 아무 곳이나 탭하면 언제든 다시 설정 화면으로 돌아옵니다.
+        </p>
+        <button id="dismissGuideBtn" class="px-6 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs rounded-xl shadow-lg shadow-emerald-500/20 active:scale-95 transition-all">
+          전광판 켜기
+        </button>
+      </div>
+
+      <!-- Back Button Indicator (Floating HUD) -->
+      <div class="absolute top-4 left-4 z-40 bg-black/50 text-white/80 text-[10px] px-3 py-1.5 rounded-full border border-white/10 flex items-center gap-1.5 pointer-events-none opacity-60">
+        <i data-lucide="corner-up-left" class="w-3.5 h-3.5 text-emerald-400"></i> 화면 탭 시 이전 화면으로 돌아감
+      </div>
+
+      <!-- Fullscreen Marquee Container -->
+      <div id="fullMarqueeWrapper" class="w-full whitespace-nowrap overflow-hidden">
+        <div id="fullText" class="inline-block px-10 text-9xl tracking-wide font-gothic text-center select-none">
+          응원 문구
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // --- Application State Manager ---
+    const state = {
+      text: "빛나는 오늘, 너를 응원해! ✨",
+      fontClass: "font-gothic",
+      textColor: "#34d399",
+      bgColor: "#000000",
+      scrollDirection: "left", // 'left' or 'right'
+      speed: 10, // 0 is stop, 1 to 30 speeds
+      glow: true,
+      blink: false,
+      isDark: false
+    };
+
+    // --- DOM Elements ---
+    const body = document.body;
+    const previewCanvas = document.getElementById('previewCanvas');
+    const previewText = document.getElementById('previewText');
+    const previewMarqueeWrapper = document.getElementById('previewMarqueeWrapper');
+    const inputText = document.getElementById('inputText');
+    const clearTextBtn = document.getElementById('clearTextBtn');
+    const fontChipsContainer = document.getElementById('fontChipsContainer');
+    const textColorPicker = document.getElementById('textColorPicker');
+    const textColorHex = document.getElementById('textColorHex');
+    const textColorPresets = document.getElementById('textColorPresets');
+    const bgColorPicker = document.getElementById('bgColorPicker');
+    const bgColorHex = document.getElementById('bgColorHex');
+    const bgColorPresets = document.getElementById('bgColorPresets');
+    const dirLeftBtn = document.getElementById('dirLeftBtn');
+    const dirRightBtn = document.getElementById('dirRightBtn');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedValueLabel = document.getElementById('speedValueLabel');
+    const glowToggle = document.getElementById('glowToggle');
+    const blinkToggle = document.getElementById('blinkToggle');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const sunIcon = document.getElementById('sunIcon');
+    const moonIcon = document.getElementById('moonIcon');
+    const startFullScreenBtn = document.getElementById('startFullScreenBtn');
+    const fullScreenOverlay = document.getElementById('fullScreenOverlay');
+    const fullText = document.getElementById('fullText');
+    const fullMarqueeWrapper = document.getElementById('fullMarqueeWrapper');
+    const landscapeGuide = document.getElementById('landscapeGuide');
+    const dismissGuideBtn = document.getElementById('dismissGuideBtn');
+
+    // Animation Request IDs
+    let previewAnimFrameId = null;
+    let fullAnimFrameId = null;
+
+    // Translation Positions
+    let previewPosX = 0;
+    let fullPosX = 0;
+
+    // --- Core Functions & Render Pipeline ---
+
+    // Initialize & Synchronize Controls with State
+    function init() {
+      // Setup default state values in the input elements
+      inputText.value = state.text;
+      textColorPicker.value = state.textColor;
+      textColorHex.innerText = state.textColor;
+      bgColorPicker.value = state.bgColor;
+      bgColorHex.innerText = state.bgColor;
+      speedSlider.value = state.speed;
+      glowToggle.checked = state.glow;
+      blinkToggle.checked = state.blink;
+
+      // Initialize system dark mode preference
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        state.isDark = true;
+      }
+      applyTheme();
+
+      // Trigger initial layout render
+      updateSignboardUI();
+
+      // Kick off continuous animation tick
+      requestAnimationFrame(updateLoop);
+      
+      // Initialize Lucide icons
+      lucide.createIcons();
+    }
+
+    // Handles dark/light theme classes
+    function applyTheme() {
+      if (state.isDark) {
+        body.classList.add('dark');
+        sunIcon.classList.remove('hidden');
+        moonIcon.classList.add('hidden');
+      } else {
+        body.classList.remove('dark');
+        sunIcon.classList.add('hidden');
+        moonIcon.classList.remove('hidden');
+      }
+    }
+
+    // Core renderer mapping parameters to the canvas element and text styling
+    function updateSignboardUI() {
+      // 1. Text assignment
+      previewText.innerText = state.text;
+      fullText.innerText = state.text;
+
+      // 2. Clear old font classes and apply the current active font
+      const fontClasses = ['font-gothic', 'font-batang', 'font-cute', 'font-neon', 'font-impact'];
+      fontClasses.forEach(cls => {
+        previewText.classList.remove(cls);
+        fullText.classList.remove(cls);
+      });
+      previewText.classList.add(state.fontClass);
+      fullText.classList.add(state.fontClass);
+
+      // 3. Colors mapping
+      previewCanvas.style.backgroundColor = state.bgColor;
+      previewText.style.color = state.textColor;
+      fullText.style.color = state.textColor;
+
+      // Adjust neon glow shadow based on configuration and active color
+      if (state.glow) {
+        const glowStyle = `0 0 10px ${state.textColor}, 0 0 25px ${state.textColor}, 0 0 45px ${state.textColor}`;
+        previewText.style.textShadow = glowStyle;
+        fullText.style.textShadow = glowStyle;
+      } else {
+        previewText.style.textShadow = 'none';
+        fullText.style.textShadow = 'none';
+      }
+
+      // 4. Blink implementation
+      if (state.blink) {
+        previewText.classList.add('effect-blink');
+        fullText.classList.add('effect-blink');
+      } else {
+        previewText.classList.remove('effect-blink');
+        fullText.classList.remove('effect-blink');
+      }
+
+      // Speed scale display translation
+      if (state.speed == 0) {
+        speedValueLabel.innerText = "정지 (0)";
+      } else if (state.speed <= 8) {
+        speedValueLabel.innerText = `느리게 (${state.speed})`;
+      } else if (state.speed <= 18) {
+        speedValueLabel.innerText = `보통 (${state.speed})`;
+      } else {
+        speedValueLabel.innerText = `빠르게 (${state.speed})`;
+      }
+
+      // Handle Direction UI Highlights
+      if (state.scrollDirection === 'left') {
+        dirLeftBtn.className = "px-2 py-0.5 rounded-md font-semibold bg-white dark:bg-gray-700 text-gray-800 dark:text-white shadow-sm transition-all";
+        dirRightBtn.className = "px-2 py-0.5 rounded-md font-semibold text-gray-500 dark:text-gray-400 transition-all";
+      } else {
+        dirLeftBtn.className = "px-2 py-0.5 rounded-md font-semibold text-gray-500 dark:text-gray-400 transition-all";
+        dirRightBtn.className = "px-2 py-0.5 rounded-md font-semibold bg-white dark:bg-gray-700 text-gray-800 dark:text-white shadow-sm transition-all";
+      }
+    }
+
+    // --- Signboard Smooth Marquee Scrolling Animation Loop ---
+    function updateLoop() {
+      // --- Preview Signboard Scroll Math ---
+      const pWrapperWidth = previewMarqueeWrapper.offsetWidth;
+      const pTextWidth = previewText.offsetWidth;
+
+      if (state.speed === 0) {
+        // Center text on stop
+        previewText.style.transform = `translateX(0px)`;
+      } else {
+        // Adjust coordinate change based on speed coefficient
+        const speedFactor = state.speed * 0.25;
+        if (state.scrollDirection === 'left') {
+          previewPosX -= speedFactor;
+          // Loop calculation when completely off-screen
+          if (previewPosX < -pTextWidth) {
+            previewPosX = pWrapperWidth;
+          }
+        } else {
+          previewPosX += speedFactor;
+          if (previewPosX > pWrapperWidth) {
+            previewPosX = -pTextWidth;
+          }
+        }
+        previewText.style.transform = `translateX(${previewPosX}px)`;
+      }
+
+      // --- Full Screen Signboard Scroll Math ---
+      if (fullScreenOverlay.style.display !== 'none') {
+        const fWrapperWidth = fullMarqueeWrapper.offsetWidth;
+        const fTextWidth = fullText.offsetWidth;
+
+        if (state.speed === 0) {
+          fullText.style.transform = `translateX(0px)`;
+        } else {
+          const speedFactor = state.speed * 0.55; // Slightly accelerated scale in massive display
+          if (state.scrollDirection === 'left') {
+            fullPosX -= speedFactor;
+            if (fullPosX < -fTextWidth) {
+              fullPosX = fWrapperWidth;
+            }
+          } else {
+            fullPosX += speedFactor;
+            if (fullPosX > fWrapperWidth) {
+              fullPosX = -fTextWidth;
+            }
+          }
+          fullText.style.transform = `translateX(${fullPosX}px)`;
+        }
+      }
+
+      requestAnimationFrame(updateLoop);
+    }
+
+    // Helper to snap scroll back to starting context on sudden edits
+    function resetScrollingPositions() {
+      const pWrapperWidth = previewMarqueeWrapper.offsetWidth;
+      const fWrapperWidth = fullMarqueeWrapper.offsetWidth;
+
+      if (state.scrollDirection === 'left') {
+        previewPosX = pWrapperWidth;
+        fullPosX = fWrapperWidth;
+      } else {
+        previewPosX = -previewText.offsetWidth;
+        fullPosX = -fullText.offsetWidth;
+      }
+    }
+
+    // --- Interactive Action Event Listeners ---
+
+    // Input text changed
+    inputText.addEventListener('input', (e) => {
+      state.text = e.target.value || " ";
+      updateSignboardUI();
+    });
+
+    // Clear Text Action
+    clearTextBtn.addEventListener('click', () => {
+      state.text = "";
+      inputText.value = "";
+      inputText.focus();
+      updateSignboardUI();
+    });
+
+    // Font selection through custom rendered Chips
+    fontChipsContainer.addEventListener('click', (e) => {
+      const targetChip = e.target.closest('[data-font]');
+      if (!targetChip) return;
+
+      // Update state
+      state.fontClass = targetChip.getAttribute('data-font');
+
+      // Sync active classes in styling
+      document.querySelectorAll('.font-chip').forEach(chip => {
+        chip.className = "font-chip px-4 py-2.5 rounded-xl text-xs font-semibold bg-gray-50 dark:bg-gray-800/60 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800/80 transition-all flex items-center gap-1.5";
+      });
+      targetChip.className = "font-chip px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 transition-all flex items-center gap-1.5 shadow-sm";
+
+      updateSignboardUI();
+      resetScrollingPositions();
+    });
+
+    // Text & Background Color Input pickers
+    textColorPicker.addEventListener('input', (e) => {
+      state.textColor = e.target.value;
+      textColorHex.innerText = e.target.value;
+      updateSignboardUI();
+    });
+
+    bgColorPicker.addEventListener('input', (e) => {
+      state.bgColor = e.target.value;
+      bgColorHex.innerText = e.target.value;
+      updateSignboardUI();
+    });
+
+    // Fast Palette Preset buttons bindings
+    textColorPresets.addEventListener('click', (e) => {
+      const colorBtn = e.target.closest('[data-color]');
+      if (!colorBtn) return;
+      const pickedColor = colorBtn.getAttribute('data-color');
+      state.textColor = pickedColor;
+      textColorPicker.value = pickedColor;
+      textColorHex.innerText = pickedColor;
+      updateSignboardUI();
+    });
+
+    bgColorPresets.addEventListener('click', (e) => {
+      const colorBtn = e.target.closest('[data-color]');
+      if (!colorBtn) return;
+      const pickedColor = colorBtn.getAttribute('data-color');
+      state.bgColor = pickedColor;
+      bgColorPicker.value = pickedColor;
+      bgColorHex.innerText = pickedColor;
+      updateSignboardUI();
+    });
+
+    // Scrolling controls
+    dirLeftBtn.addEventListener('click', () => {
+      state.scrollDirection = 'left';
+      updateSignboardUI();
+      resetScrollingPositions();
+    });
+
+    dirRightBtn.addEventListener('click', () => {
+      state.scrollDirection = 'right';
+      updateSignboardUI();
+      resetScrollingPositions();
+    });
+
+    speedSlider.addEventListener('input', (e) => {
+      state.speed = parseInt(e.target.value);
+      updateSignboardUI();
+    });
+
+    // Toggle Effect Switches
+    glowToggle.addEventListener('change', (e) => {
+      state.glow = e.target.checked;
+      updateSignboardUI();
+    });
+
+    blinkToggle.addEventListener('change', (e) => {
+      state.blink = e.target.checked;
+      updateSignboardUI();
+    });
+
+    // Light / Dark Mode Toggle
+    themeToggleBtn.addEventListener('click', () => {
+      state.isDark = !state.isDark;
+      applyTheme();
+    });
+
+    // --- Fullscreen Mode Transition Logic ---
+
+    // Enter immersive display mode
+    startFullScreenBtn.addEventListener('click', () => {
+      // Show full screen overlay container
+      fullScreenOverlay.style.display = 'flex';
+      fullScreenOverlay.classList.remove('hidden');
+
+      // Sync background color explicitly inside the overlay
+      fullScreenOverlay.style.backgroundColor = state.bgColor;
+
+      // Attempt Landscape Locking API (For supported mobile devices)
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(err => {
+          console.warn('Orientation lock not supported by browser structure: ', err);
+        });
+      }
+
+      // Trigger HTML5 Fullscreen capabilities
+      const el = document.documentElement;
+      if (el.requestFullscreen) {
+        el.requestFullscreen().catch(err => console.log(err));
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+
+      // Show landscape guidance tutorial overlay
+      landscapeGuide.style.opacity = '1';
+      landscapeGuide.classList.remove('hidden');
+
+      // Auto-hide Landscape tutorial HUD after 3.5 seconds
+      setTimeout(() => {
+        hideLandscapeGuide();
+      }, 3500);
+
+      // Force recalculation and reposition text to stream correctly
+      resetScrollingPositions();
+      updateSignboardUI();
+    });
+
+    function hideLandscapeGuide() {
+      landscapeGuide.style.opacity = '0';
+      setTimeout(() => {
+        landscapeGuide.classList.add('hidden');
+      }, 700);
+    }
+
+    dismissGuideBtn.addEventListener('click', (e) => {
+      e.stopPropagation(); // prevent closing the entire overlay on action click
+      hideLandscapeGuide();
+    });
+
+    // Handle exiting the immersive fullscreen mode (User tap triggers reverse transitions)
+    fullScreenOverlay.addEventListener('click', () => {
+      exitFullscreenSignboard();
+    });
+
+    function exitFullscreenSignboard() {
+      // Exit browser level screen lock
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+
+      // Unlock orientation
+      if (screen.orientation && screen.orientation.unlock) {
+        screen.orientation.unlock();
+      }
+
+      // Reset overlay UI states smoothly
+      fullScreenOverlay.style.display = 'none';
+      fullScreenOverlay.classList.add('hidden');
+
+      // Force recalculation back to normal panels
+      resetScrollingPositions();
+      updateSignboardUI();
+    }
+
+    // Monitor hardware-level escape key and native back buttons
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) {
+        fullScreenOverlay.style.display = 'none';
+        fullScreenOverlay.classList.add('hidden');
+        resetScrollingPositions();
+        updateSignboardUI();
+      }
+    });
+
+    // Window load init
+    window.onload = init;
+  </script>
+</body>
+</html>
